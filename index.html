@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MEAUXDEX — O mundo Pokémon, descoberto por Meaux.</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        pokedex: {
+                            red: '#DC0A2D',
+                            dark: '#B91C1C',
+                            deep: '#7F1D1D',
+                            light: '#FEE2E2',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --bg-theme: #dc2626;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-theme);
+            color: #111827;
+            transition: background-color 0.25s ease;
+        }
+
+        .theme-header {
+            background: linear-gradient(135deg, var(--bg-theme) 0%, rgba(0, 0, 0, 0.35) 100%), var(--bg-theme);
+        }
+
+        .pokedex-pattern {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        /* Faixa de estatísticas: rola junto com a página (não gruda no topo) */
+        .stats-band {
+            background-color: var(--bg-theme);
+            background-image:
+                radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+                linear-gradient(180deg, rgba(0, 0, 0, 0.30) 0%, rgba(0, 0, 0, 0.40) 100%);
+            background-size: 16px 16px, 100% 100%;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+        .mystery-silhouette {
+            filter: brightness(0) opacity(0.82) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.2));
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeInUp 0.22s ease-out forwards;
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.2s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .dex-lens {
+            box-shadow: 0 0 0 4px #ffffff, 0 0 18px rgba(56, 189, 248, 0.75);
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- CABEÇALHO PRINCIPAL -->
+    <header class="theme-header text-white shadow-lg sticky top-0 z-30 pokedex-pattern">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-sky-300 via-sky-500 to-blue-700 dex-lens flex-shrink-0 relative overflow-hidden">
+                        <div class="absolute top-1.5 left-2 w-3.5 h-3.5 bg-white/80 rounded-full blur-[1px]"></div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-2xl sm:text-3xl font-black tracking-tight">MEAUXDEX</h1>
+                            <span class="hidden sm:inline-flex items-center gap-1.5 bg-black/25 text-white/95 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-white/20">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Jornada Oficial
+                            </span>
+                        </div>
+                        <p class="text-red-100 text-xs sm:text-sm font-medium">
+                            O mundo Pokémon, descoberto por Meaux.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <!-- Seletor de Cor de Fundo / Tema -->
+                    <div class="flex items-center gap-2 bg-black/20 backdrop-blur-sm border border-white/20 rounded-xl px-3 py-1.5">
+                        <label for="themeColorPicker" class="text-[11px] font-bold uppercase tracking-wider text-white/90 cursor-pointer">
+                            Fundo
+                        </label>
+                        <input
+                            id="themeColorPicker"
+                            type="color"
+                            value="#dc2626"
+                            title="Escolher cor de fundo"
+                            class="w-7 h-7 rounded-lg cursor-pointer border-0 bg-transparent p-0"
+                        />
+                        <div class="hidden sm:flex items-center gap-1" aria-label="Cores rápidas">
+                            <button type="button" data-theme-swatch="#dc2626" title="Vermelho Padrão" class="theme-swatch w-5 h-5 rounded-full bg-[#dc2626] border-2 border-white/80 hover:scale-110 transition cursor-pointer"></button>
+                            <button type="button" data-theme-swatch="#1d4ed8" title="Azul" class="theme-swatch w-5 h-5 rounded-full bg-[#1d4ed8] border-2 border-white/80 hover:scale-110 transition cursor-pointer"></button>
+                            <button type="button" data-theme-swatch="#047857" title="Verde" class="theme-swatch w-5 h-5 rounded-full bg-[#047857] border-2 border-white/80 hover:scale-110 transition cursor-pointer"></button>
+                            <button type="button" data-theme-swatch="#6d28d9" title="Roxo" class="theme-swatch w-5 h-5 rounded-full bg-[#6d28d9] border-2 border-white/80 hover:scale-110 transition cursor-pointer"></button>
+                            <button type="button" data-theme-swatch="#111827" title="Escuro" class="theme-swatch w-5 h-5 rounded-full bg-[#111827] border-2 border-white/80 hover:scale-110 transition cursor-pointer"></button>
+                        </div>
+                        <button
+                            id="btnResetTheme"
+                            type="button"
+                            title="Restaurar cor padrão (Vermelho)"
+                            class="text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white px-2 py-1 rounded-lg transition cursor-pointer"
+                        >
+                            Restaurar Padrão
+                        </button>
+                    </div>
+
+                    <button
+                        id="btnOpenProgress"
+                        type="button"
+                        class="flex items-center gap-2 bg-white text-[#B91C1C] hover:bg-red-50 active:scale-95 transition font-bold text-sm px-4 py-2.5 rounded-xl shadow-md cursor-pointer"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                        </svg>
+                        Progresso Regional
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- ESTATÍSTICAS EM TEMPO REAL — faixa que acompanha a rolagem -->
+    <div class="stats-band text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                <div class="bg-black/20 backdrop-blur-sm rounded-xl px-3.5 py-2 border border-white/10">
+                    <p class="text-[11px] uppercase tracking-wider text-red-100 font-semibold">Capturados</p>
+                    <p id="statCaptured" class="text-xl sm:text-2xl font-black leading-tight">0</p>
+                </div>
+                <div class="bg-black/20 backdrop-blur-sm rounded-xl px-3.5 py-2 border border-white/10">
+                    <p class="text-[11px] uppercase tracking-wider text-red-100 font-semibold">Favoritos</p>
+                    <p id="statFavorites" class="text-xl sm:text-2xl font-black leading-tight">0</p>
+                </div>
+                <div class="bg-black/20 backdrop-blur-sm rounded-xl px-3.5 py-2 border border-white/10">
+                    <p class="text-[11px] uppercase tracking-wider text-red-100 font-semibold">Descobertos</p>
+                    <p id="statDiscovered" class="text-xl sm:text-2xl font-black leading-tight">0 / 1025</p>
+                </div>
+                <div class="bg-black/20 backdrop-blur-sm rounded-xl px-3.5 py-2 border border-white/10">
+                    <p class="text-[11px] uppercase tracking-wider text-red-100 font-semibold">Resultados</p>
+                    <p id="statResults" class="text-xl sm:text-2xl font-black leading-tight">0</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+        <!-- Painel de Filtros e Pesquisa -->
+        <section class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-4 sm:p-5 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5">
+                <div class="lg:col-span-4">
+                    <label for="searchInput" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
+                        Pesquisar
+                    </label>
+                    <div class="relative">
+                        <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input
+                            id="searchInput"
+                            type="text"
+                            placeholder="Nome ou número (ex: Eevee ou 133)"
+                            class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#DC0A2D]/30 focus:border-[#DC0A2D] transition"
+                        />
+                    </div>
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label for="regionFilter" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
+                        Região
+                    </label>
+                    <select
+                        id="regionFilter"
+                        class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#DC0A2D]/30 focus:border-[#DC0A2D] transition cursor-pointer"
+                    >
+                        <option value="all">Todas as Regiões</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label for="typeFilter" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
+                        Tipo
+                    </label>
+                    <select
+                        id="typeFilter"
+                        class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#DC0A2D]/30 focus:border-[#DC0A2D] transition cursor-pointer"
+                    >
+                        <option value="all">Todos os Tipos</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label for="sortSelect" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
+                        Ordenar
+                    </label>
+                    <select
+                        id="sortSelect"
+                        class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#DC0A2D]/30 focus:border-[#DC0A2D] transition cursor-pointer"
+                    >
+                        <option value="num-asc">Número (1 → 1025)</option>
+                        <option value="num-desc">Número (1025 → 1)</option>
+                        <option value="alpha-asc">Nome (A → Z)</option>
+                        <option value="alpha-desc">Nome (Z → A)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Barra Rápida de Regiões -->
+            <div class="mt-4 pt-3.5 border-t border-gray-100">
+                <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Acesso Rápido por Região</p>
+                <div id="regionPillsBar" class="flex flex-wrap gap-1.5">
+                    <!-- Preenchido imediatamente via JS -->
+                </div>
+            </div>
+
+            <!-- Filtros Rápidos de Coleção -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 pt-3.5 border-t border-gray-100">
+                <div class="flex flex-wrap items-center gap-2" id="collectionFilterBar">
+                    <button type="button" data-collection="all" class="collection-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-[#DC0A2D] text-white shadow-sm cursor-pointer">
+                        Todos
+                    </button>
+                    <button type="button" data-collection="captured" class="collection-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-gray-100 text-gray-700 hover:bg-gray-200 cursor-pointer">
+                        Capturados
+                    </button>
+                    <button type="button" data-collection="favorites" class="collection-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-gray-100 text-gray-700 hover:bg-gray-200 cursor-pointer">
+                        Favoritos
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-3 text-xs text-gray-500">
+                    <span id="typeLoadingHint" class="hidden text-[#DC0A2D] font-semibold">Consultando tipo na PokéAPI...</span>
+                    <button type="button" id="btnResetFilters" class="text-gray-500 hover:text-[#DC0A2D] font-semibold underline cursor-pointer">
+                        Limpar filtros
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Grade de Pokémon -->
+        <section id="pokemonGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4">
+            <!-- Cards gerados via JS -->
+        </section>
+
+        <!-- Estado Vazio -->
+        <div id="emptyState" class="hidden bg-white rounded-2xl border border-gray-200 p-10 text-center my-6">
+            <h3 class="text-lg font-bold text-gray-800">Nenhum Pokémon encontrado</h3>
+            <p class="text-sm text-gray-500 mt-1">Tente ajustar a pesquisa, o filtro regional ou o filtro de coleção.</p>
+        </div>
+
+        <!-- Paginação -->
+        <div id="loadMoreWrapper" class="hidden text-center mt-8">
+            <button
+                type="button"
+                id="btnLoadMore"
+                class="px-7 py-3 rounded-xl bg-white hover:bg-red-50 text-[#DC0A2D] font-bold text-sm border-2 border-[#DC0A2D]/20 hover:border-[#DC0A2D] shadow-sm transition cursor-pointer"
+            >
+                Carregar mais Pokémon
+            </button>
+            <p id="showingCount" class="text-xs text-gray-400 mt-2"></p>
+        </div>
+    </main>
+
+    <!-- RODAPÉ -->
+    <footer class="bg-white border-t border-gray-200 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+            <p><strong class="text-[#DC0A2D]">MEAUXDEX</strong> — Uma enciclopédia. Nove gerações. Uma jornada.</p>
+            <p>Dados fornecidos pela <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer" class="underline hover:text-[#DC0A2D]">PokéAPI</a>. Progresso salvo localmente.</p>
+        </div>
+    </footer>
+
+    <!-- MODAL: PROGRESSO REGIONAL -->
+    <div id="progressModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
+            <div class="bg-gradient-to-r from-[#DC0A2D] to-[#991B1B] text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-black tracking-tight">Progresso Regional da Jornada</h2>
+                    <p class="text-red-100 text-xs">Altere o status de cada região para revelar ou manter o mistério.</p>
+                </div>
+                <button type="button" id="btnCloseProgress" class="p-2 rounded-xl hover:bg-white/20 transition cursor-pointer" aria-label="Fechar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="progressList" class="p-5 overflow-y-auto space-y-3 flex-1 bg-gray-50">
+                <!-- Preenchido via JS -->
+            </div>
+
+            <div class="px-6 py-3.5 bg-white border-t border-gray-200 flex items-center justify-between gap-2">
+                <button type="button" id="btnResetProgress" class="text-xs font-semibold text-gray-500 hover:text-[#DC0A2D] underline cursor-pointer">
+                    Restaurar padrão (Kanto + Hoenn)
+                </button>
+                <button type="button" id="btnSaveCloseProgress" class="px-5 py-2 bg-[#DC0A2D] hover:bg-[#B91C1C] text-white font-bold text-sm rounded-xl shadow transition cursor-pointer">
+                    Concluir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: FICHA INDIVIDUAL DO POKÉMON -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-fade-in">
+            <div id="detailHeader" class="relative px-6 py-5 text-white bg-gradient-to-br from-[#DC0A2D] to-[#991B1B]">
+                <button type="button" id="btnCloseDetail" class="absolute top-4 right-4 p-2 rounded-xl bg-black/20 hover:bg-black/35 transition cursor-pointer" aria-label="Fechar ficha">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+
+                <div class="flex flex-col sm:flex-row sm:items-center gap-4 pr-10">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span id="detailNumber" class="font-black text-white/80 text-sm tracking-wider">#0000</span>
+                            <span id="detailRegionBadge" class="text-[11px] font-bold bg-black/25 px-2.5 py-0.5 rounded-full">Kanto</span>
+                        </div>
+                        <h2 id="detailName" class="text-2xl sm:text-3xl font-black capitalize tracking-tight">Carregando...</h2>
+                        <div id="detailTypes" class="flex flex-wrap gap-2 mt-2"></div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="detailCaptureBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-sm text-xs font-bold transition cursor-pointer">
+                            <span id="detailCaptureIcon"></span>
+                            <span id="detailCaptureLabel">Capturar</span>
+                        </button>
+                        <button type="button" id="detailFavoriteBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-sm text-xs font-bold transition cursor-pointer">
+                            <span id="detailFavoriteIcon"></span>
+                            <span id="detailFavoriteLabel">Favoritar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="detailBody" class="p-5 sm:p-6 overflow-y-auto flex-1 bg-white">
+                <!-- Preenchido via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden items-center gap-2.5 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-semibold border border-white/10 max-w-[92vw] text-center">
+        <span id="toastIcon">🔒</span>
+        <span id="toastMessage">Aviso</span>
+    </div>
+
+    <!-- LÓGICA JAVASCRIPT -->
+    <script>
+        (function () {
+            'use strict';
+
+            // ============================================================
+            // 1. CONSTANTES E DADOS OFICIAIS
+            // ============================================================
+            const API_BASE = 'https://pokeapi.co/api/v2';
+            const TOTAL_POKEMON = 1025;
+            const PAGE_SIZE = 60;
+
+            const REGIONS = [
+                { id: 'kanto',  name: 'Kanto',  gen: '1ª Gen', start: 1,   end: 151,  game: 'FireRed',          defaultStatus: 'Concluída' },
+                { id: 'hoenn',  name: 'Hoenn',  gen: '3ª Gen', start: 252, end: 386,  game: 'Emerald / OR',     defaultStatus: 'Em andamento' },
+                { id: 'johto',  name: 'Johto',  gen: '2ª Gen', start: 152, end: 251,  game: 'HeartGold',        defaultStatus: 'Misteriosa' },
+                { id: 'sinnoh', name: 'Sinnoh', gen: '4ª Gen', start: 387, end: 493,  game: 'Platinum',         defaultStatus: 'Misteriosa' },
+                { id: 'unova',  name: 'Unova',  gen: '5ª Gen', start: 494, end: 649,  game: 'Black / Black 2',  defaultStatus: 'Misteriosa' },
+                { id: 'kalos',  name: 'Kalos',  gen: '6ª Gen', start: 650, end: 721,  game: 'Y',                defaultStatus: 'Misteriosa' },
+                { id: 'alola',  name: 'Alola',  gen: '7ª Gen', start: 722, end: 809,  game: 'Ultra Moon',       defaultStatus: 'Misteriosa' },
+                { id: 'galar',  name: 'Galar',  gen: '8ª Gen', start: 810, end: 898,  game: 'Sword / Shield',   defaultStatus: 'Misteriosa' },
+                { id: 'hisui',  name: 'Hisui',  gen: '8ª Gen', start: 899, end: 905,  game: 'Legends: Arceus',  defaultStatus: 'Misteriosa' },
+                { id: 'paldea', name: 'Paldea', gen: '9ª Gen', start: 906, end: 1025, game: 'Scarlet / Violet', defaultStatus: 'Misteriosa' }
+            ];
+
+            const TYPES_PT = {
+                normal:   { label: 'Normal',    color: '#9FA19F' },
+                fire:     { label: 'Fogo',      color: '#E62829' },
+                water:    { label: 'Água',      color: '#2980EF' },
+                electric: { label: 'Elétrico',  color: '#FAC000' },
+                grass:    { label: 'Planta',    color: '#3FA129' },
+                ice:      { label: 'Gelo',      color: '#3DCEF3' },
+                fighting: { label: 'Lutador',   color: '#FF8000' },
+                poison:   { label: 'Veneno',    color: '#9141CB' },
+                ground:   { label: 'Terrestre', color: '#915121' },
+                flying:   { label: 'Voador',    color: '#81B9EF' },
+                psychic:  { label: 'Psíquico',  color: '#EF4179' },
+                bug:      { label: 'Inseto',    color: '#91A119' },
+                rock:     { label: 'Pedra',     color: '#AFA981' },
+                ghost:    { label: 'Fantasma',  color: '#704170' },
+                dragon:   { label: 'Dragão',    color: '#5060E1' },
+                dark:     { label: 'Sombrio',   color: '#624D4E' },
+                steel:    { label: 'Aço',       color: '#60A1B8' },
+                fairy:    { label: 'Fada',      color: '#EF70EF' }
+            };
+
+            const STATS_PT = {
+                hp: 'HP',
+                attack: 'Ataque',
+                defense: 'Defesa',
+                'special-attack': 'Atq. Esp.',
+                'special-defense': 'Def. Esp.',
+                speed: 'Velocidade'
+            };
+
+            const ITEMS_PT = {
+                'water-stone': 'Pedra da Água',
+                'thunder-stone': 'Pedra do Trovão',
+                'fire-stone': 'Pedra do Fogo',
+                'leaf-stone': 'Pedra da Folha',
+                'ice-stone': 'Pedra do Gelo',
+                'moon-stone': 'Pedra da Lua',
+                'sun-stone': 'Pedra do Sol',
+                'dawn-stone': 'Pedra do Amanhecer',
+                'dusk-stone': 'Pedra do Crepúsculo',
+                'shiny-stone': 'Pedra Brilhante',
+                'oval-stone': 'Pedra Oval',
+                'kings-rock': 'Rocha do Rei',
+                'metal-coat': 'Revestimento Metálico',
+                'dragon-scale': 'Escama do Dragão',
+                'up-grade': 'Upgrade',
+                'dubious-disc': 'Disco Duvidoso',
+                'protector': 'Protetor',
+                'electirizer': 'Eletrizador',
+                'magmarizer': 'Magmarizador',
+                'reaper-cloth': 'Pano Ceifador',
+                'prism-scale': 'Escama Prisma',
+                'sachet': 'Sachê',
+                'whipped-dream': 'Sonho de Chantilly',
+                'razor-claw': 'Garra Afiada',
+                'razor-fang': 'Presa Afiada',
+                'linking-cord': 'Cabo de Ligação',
+                'galarica-cuff': 'Bracelete Galarica',
+                'galarica-wreath': 'Coroa Galarica',
+                'sweet-apple': 'Maçã Doce',
+                'tart-apple': 'Maçã Ácida',
+                'cracked-pot': 'Bule Rachado',
+                'chipped-pot': 'Bule Lascado',
+                'auspicious-armor': 'Armadura Auspiciosa',
+                'malicious-armor': 'Armadura Maliciosa'
+            };
+
+            const TIME_PT = {
+                day: 'dia',
+                night: 'noite',
+                dusk: 'crepúsculo'
+            };
+
+            // Linhas evolutivas regionais separadas
+            const REGIONAL_EVO_CHAINS = {
+                'alola:rattata': [
+                    { id: 19, name: 'Rattata de Alola', next: [{ id: 20, name: 'Raticate de Alola', condition: 'Nv. 20 · (noite)' }] }
+                ],
+                'alola:sandshrew': [
+                    { id: 27, name: 'Sandshrew de Alola', next: [{ id: 28, name: 'Sandslash de Alola', condition: 'Usar Pedra do Gelo' }] }
+                ],
+                'alola:vulpix': [
+                    { id: 37, name: 'Vulpix de Alola', next: [{ id: 38, name: 'Ninetales de Alola', condition: 'Usar Pedra do Gelo' }] }
+                ],
+                'alola:diglett': [
+                    { id: 50, name: 'Diglett de Alola', next: [{ id: 51, name: 'Dugtrio de Alola', condition: 'Nv. 26' }] }
+                ],
+                'alola:meowth': [
+                    { id: 52, name: 'Meowth de Alola', next: [{ id: 53, name: 'Persian de Alola', condition: 'Amizade alta' }] }
+                ],
+                'galar:meowth': [
+                    { id: 52, name: 'Meowth de Galar', next: [{ id: 863, name: 'Perrserker', condition: 'Nv. 28' }] }
+                ],
+                'alola:geodude': [
+                    { id: 74, name: 'Geodude de Alola', next: [{ id: 75, name: 'Graveler de Alola', condition: 'Nv. 25', next: [{ id: 76, name: 'Golem de Alola', condition: 'Troca' }] }] }
+                ],
+                'alola:grimer': [
+                    { id: 88, name: 'Grimer de Alola', next: [{ id: 89, name: 'Muk de Alola', condition: 'Nv. 38' }] }
+                ],
+                'galar:ponyta': [
+                    { id: 77, name: 'Ponyta de Galar', next: [{ id: 78, name: 'Rapidash de Galar', condition: 'Nv. 40' }] }
+                ],
+                'galar:slowpoke': [
+                    { id: 79, name: 'Slowpoke de Galar', next: [
+                        { id: 80, name: 'Slowbro de Galar', condition: 'Usar Bracelete Galarica' },
+                        { id: 199, name: 'Slowking de Galar', condition: 'Usar Coroa Galarica' }
+                    ]}
+                ],
+                'galar:farfetchd': [
+                    { id: 83, name: "Farfetch'd de Galar", next: [{ id: 865, name: "Sirfetch'd", condition: '3 críticos em batalha' }] }
+                ],
+                'galar:zigzagoon': [
+                    { id: 263, name: 'Zigzagoon de Galar', next: [{ id: 264, name: 'Linoone de Galar', condition: 'Nv. 20', next: [{ id: 862, name: 'Obstagoon', condition: 'Nv. 35 · (noite)' }] }] }
+                ],
+                'galar:corsola': [
+                    { id: 222, name: 'Corsola de Galar', next: [{ id: 864, name: 'Cursola', condition: 'Nv. 38' }] }
+                ],
+                'galar:darumaka': [
+                    { id: 554, name: 'Darumaka de Galar', next: [{ id: 555, name: 'Darmanitan de Galar', condition: 'Usar Pedra do Gelo' }] }
+                ],
+                'galar:yamask': [
+                    { id: 562, name: 'Yamask de Galar', next: [{ id: 867, name: 'Runerigus', condition: 'Receber dano + local especial' }] }
+                ],
+                'hisui:growlithe': [
+                    { id: 58, name: 'Growlithe de Hisui', next: [{ id: 59, name: 'Arcanine de Hisui', condition: 'Usar Pedra do Fogo' }] }
+                ],
+                'hisui:voltorb': [
+                    { id: 100, name: 'Voltorb de Hisui', next: [{ id: 101, name: 'Electrode de Hisui', condition: 'Usar Pedra da Folha' }] }
+                ],
+                'hisui:qwilfish': [
+                    { id: 211, name: 'Qwilfish de Hisui', next: [{ id: 904, name: 'Overqwil', condition: 'Estilo forte em batalha' }] }
+                ],
+                'hisui:sneasel': [
+                    { id: 215, name: 'Sneasel de Hisui', next: [{ id: 903, name: 'Sneasler', condition: 'Garra Afiada · (dia)' }] }
+                ],
+                'hisui:zorua': [
+                    { id: 570, name: 'Zorua de Hisui', next: [{ id: 571, name: 'Zoroark de Hisui', condition: 'Nv. 30' }] }
+                ],
+                'paldea:wooper': [
+                    { id: 194, name: 'Wooper de Paldea', next: [{ id: 980, name: 'Clodsire', condition: 'Nv. 20' }] }
+                ]
+            };
+
+            const LS_CAPTURED = 'meauxdex_captured';
+            const LS_FAVORITES = 'meauxdex_favorites';
+            const LS_PROGRESS = 'meauxdex_progress';
+            const LS_THEME_COLOR = 'meauxdex_theme_color';
+            const LS_TRANSLATIONS_PT = 'meauxdex_translations_pt';
+            const DEFAULT_THEME_COLOR = '#dc2626';
+
+            // ============================================================
+            // 2. ESTADO GLOBAL
+            // ============================================================
+            let allPokemon = [];
+            let filteredPokemon = [];
+            let visibleCount = PAGE_SIZE;
+            let capturedSet = new Set();
+            let favoritesSet = new Set();
+            let regionProgress = {};
+            let collectionFilter = 'all';
+            let typePokemonCache = {};
+            let apiMemoryCache = {};
+            let translationsCache = {};
+            let activeDetailId = null;
+            let toastTimer = null;
+
+            // ============================================================
+            // 3. UTILITÁRIOS E PERSISTÊNCIA
+            // ============================================================
+            function getDefaultProgress() {
+                const obj = {};
+                REGIONS.forEach(function (r) { obj[r.id] = r.defaultStatus; });
+                return obj;
+            }
+
+            function loadStorage() {
+                try {
+                    const cap = JSON.parse(localStorage.getItem(LS_CAPTURED) || '[]');
+                    capturedSet = new Set(Array.isArray(cap) ? cap : []);
+                } catch (e) { capturedSet = new Set(); }
+
+                try {
+                    const fav = JSON.parse(localStorage.getItem(LS_FAVORITES) || '[]');
+                    favoritesSet = new Set(Array.isArray(fav) ? fav : []);
+                } catch (e) { favoritesSet = new Set(); }
+
+                try {
+                    const savedProg = JSON.parse(localStorage.getItem(LS_PROGRESS) || 'null');
+                    regionProgress = getDefaultProgress();
+                    if (savedProg && typeof savedProg === 'object') {
+                        REGIONS.forEach(function (r) {
+                            if (savedProg[r.id] === 'Misteriosa' || savedProg[r.id] === 'Em andamento' || savedProg[r.id] === 'Concluída') {
+                                regionProgress[r.id] = savedProg[r.id];
+                            }
+                        });
+                    }
+                } catch (e) {
+                    regionProgress = getDefaultProgress();
+                }
+
+                try {
+                    const savedTrans = JSON.parse(localStorage.getItem(LS_TRANSLATIONS_PT) || '{}');
+                    translationsCache = (savedTrans && typeof savedTrans === 'object') ? savedTrans : {};
+                } catch (e) {
+                    translationsCache = {};
+                }
+            }
+
+            function saveTranslationsCache() {
+                try { localStorage.setItem(LS_TRANSLATIONS_PT, JSON.stringify(translationsCache)); } catch (e) {}
+            }
+
+            function saveCaptured() {
+                try { localStorage.setItem(LS_CAPTURED, JSON.stringify(Array.from(capturedSet))); } catch (e) {}
+            }
+
+            function saveFavorites() {
+                try { localStorage.setItem(LS_FAVORITES, JSON.stringify(Array.from(favoritesSet))); } catch (e) {}
+            }
+
+            function saveProgress() {
+                try { localStorage.setItem(LS_PROGRESS, JSON.stringify(regionProgress)); } catch (e) {}
+            }
+
+            function applyThemeColor(color, persist) {
+                const safeColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : DEFAULT_THEME_COLOR;
+                document.documentElement.style.setProperty('--bg-theme', safeColor);
+                const picker = document.getElementById('themeColorPicker');
+                if (picker) picker.value = safeColor;
+                if (persist) {
+                    try { localStorage.setItem(LS_THEME_COLOR, safeColor); } catch (e) {}
+                }
+            }
+
+            function loadThemeColor() {
+                try {
+                    const saved = localStorage.getItem(LS_THEME_COLOR);
+                    applyThemeColor(saved || DEFAULT_THEME_COLOR, false);
+                } catch (e) {
+                    applyThemeColor(DEFAULT_THEME_COLOR, false);
+                }
+            }
+
+            function getFlavorText(speciesData) {
+                if (!speciesData || !Array.isArray(speciesData.flavor_text_entries)) {
+                    return { text: 'Descrição indisponível para este Pokémon.', langLabel: '', isEnglishFallback: false };
+                }
+                const entries = speciesData.flavor_text_entries;
+                let entry = entries.find(function (e) {
+                    return e.language && e.language.name === 'pt-BR';
+                });
+                let langLabel = 'PT-BR';
+                let isEnglishFallback = false;
+
+                if (!entry) {
+                    entry = entries.find(function (e) {
+                        return e.language && e.language.name === 'pt';
+                    });
+                    langLabel = 'PT';
+                }
+
+                if (!entry) {
+                    entry = entries.find(function (e) {
+                        return e.language && e.language.name === 'en';
+                    });
+                    langLabel = 'EN';
+                    isEnglishFallback = true;
+                }
+
+                if (!entry || !entry.flavor_text) {
+                    return { text: 'Descrição indisponível para este Pokémon.', langLabel: '', isEnglishFallback: false };
+                }
+
+                const cleaned = entry.flavor_text
+                    .replace(/[\f\n\r]+/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                return { text: cleaned, langLabel: langLabel, isEnglishFallback: isEnglishFallback };
+            }
+
+            async function translateTextToPtBr(speciesId, englishText) {
+                const key = String(speciesId);
+                if (translationsCache[key]) {
+                    return translationsCache[key];
+                }
+                const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(englishText) + '&langpair=en|pt-BR';
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                const translated = data && data.responseData && data.responseData.translatedText
+                    ? String(data.responseData.translatedText).trim()
+                    : '';
+                if (!translated || translated.toUpperCase().indexOf('MYMEMORY WARNING') !== -1) {
+                    throw new Error('Limite de tradução atingido');
+                }
+                translationsCache[key] = translated;
+                saveTranslationsCache();
+                return translated;
+            }
+
+            function getRegionById(dexId) {
+                for (let i = 0; i < REGIONS.length; i++) {
+                    if (dexId >= REGIONS[i].start && dexId <= REGIONS[i].end) return REGIONS[i];
+                }
+                return REGIONS[0];
+            }
+
+            function isRegionUnlocked(regionId) {
+                return regionProgress[regionId] !== 'Misteriosa';
+            }
+
+            function formatDexNum(id) {
+                return '#' + String(id).padStart(4, '0');
+            }
+
+            function formatName(raw) {
+                if (!raw) return '';
+                return raw.split('-').map(function (w) {
+                    return w.charAt(0).toUpperCase() + w.slice(1);
+                }).join(' ');
+            }
+
+            function formatVarietyLabel(varietyName, baseName) {
+                if (varietyName === baseName) return 'Original';
+                let label = varietyName
+                    .replace(baseName + '-', '')
+                    .replace(/-alola/i, ' de Alola')
+                    .replace(/-galar/i, ' de Galar')
+                    .replace(/-hisui/i, ' de Hisui')
+                    .replace(/-paldea/i, ' de Paldea')
+                    .replace(/mega-x/i, 'Mega X')
+                    .replace(/mega-y/i, 'Mega Y')
+                    .replace(/mega/i, 'Mega')
+                    .replace(/gmax/i, 'Gigantamax')
+                    .replace(/-/g, ' ');
+                return label.split(' ').map(function (w) {
+                    const lw = w.toLowerCase();
+                    if (lw === 'de' || lw === 'da' || lw === 'do') return lw;
+                    return w.charAt(0).toUpperCase() + w.slice(1);
+                }).join(' ').trim();
+            }
+
+            function getArtworkUrl(id) {
+                return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + id + '.png';
+            }
+
+            function getFallbackSpriteUrl(id) {
+                return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + id + '.png';
+            }
+
+            function showToast(message, icon) {
+                const toast = document.getElementById('toast');
+                document.getElementById('toastIcon').textContent = icon || '🔒';
+                document.getElementById('toastMessage').textContent = message;
+                toast.classList.remove('hidden');
+                toast.classList.add('flex');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    toast.classList.add('hidden');
+                    toast.classList.remove('flex');
+                }, 3200);
+            }
+
+            async function cachedFetch(url) {
+                if (apiMemoryCache[url]) return apiMemoryCache[url];
+                try {
+                    const sessionVal = sessionStorage.getItem('mx_' + url);
+                    if (sessionVal) {
+                        const parsed = JSON.parse(sessionVal);
+                        apiMemoryCache[url] = parsed;
+                        return parsed;
+                    }
+                } catch (e) {}
+
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                apiMemoryCache[url] = data;
+                try { sessionStorage.setItem('mx_' + url, JSON.stringify(data)); } catch (e) {}
+                return data;
+            }
+
+            function pokeballSvg(filled) {
+                if (filled) {
+                    return '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">' +
+                        '<circle cx="12" cy="12" r="10" fill="#DC0A2D" stroke="#7F1D1D" stroke-width="1.8"/>' +
+                        '<path d="M2 12h20" stroke="#7F1D1D" stroke-width="2"/>' +
+                        '<path d="M2.2 12a9.8 9.8 0 0019.6 0H2.2z" fill="#FFFFFF"/>' +
+                        '<circle cx="12" cy="12" r="3.4" fill="#FFFFFF" stroke="#7F1D1D" stroke-width="1.8"/>' +
+                        '</svg>';
+                }
+                return '<svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+                    '<circle cx="12" cy="12" r="9.5"/>' +
+                    '<path d="M2.5 12h19"/>' +
+                    '<circle cx="12" cy="12" r="3"/>' +
+                    '</svg>';
+            }
+
+            function starSvg(filled) {
+                if (filled) {
+                    return '<svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="currentColor">' +
+                        '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>' +
+                        '</svg>';
+                }
+                return '<svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+                    '<path stroke-linejoin="round" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>' +
+                    '</svg>';
+            }
+
+            // ============================================================
+            // 4. INICIALIZAÇÃO IMEDIATA DE FILTROS E REGIÕES
+            // ============================================================
+            function populateSelectsAndPills() {
+                const regionSelect = document.getElementById('regionFilter');
+                regionSelect.innerHTML = '<option value="all">Todas as Regiões</option>';
+                REGIONS.forEach(function (r) {
+                    const opt = document.createElement('option');
+                    opt.value = r.id;
+                    opt.textContent = r.name + ' (' + r.start + '-' + r.end + ')';
+                    regionSelect.appendChild(opt);
+                });
+
+                const typeSelect = document.getElementById('typeFilter');
+                typeSelect.innerHTML = '<option value="all">Todos os Tipos</option>';
+                Object.keys(TYPES_PT).forEach(function (key) {
+                    const opt = document.createElement('option');
+                    opt.value = key;
+                    opt.textContent = TYPES_PT[key].label;
+                    typeSelect.appendChild(opt);
+                });
+
+                renderRegionPills();
+            }
+
+            function renderRegionPills() {
+                const bar = document.getElementById('regionPillsBar');
+                const current = document.getElementById('regionFilter').value || 'all';
+                let html = '<button type="button" data-region-pill="all" class="region-pill px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ' +
+                    (current === 'all' ? 'bg-[#DC0A2D] text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200') +
+                    '">Todas</button>';
+
+                REGIONS.forEach(function (r) {
+                    const unlocked = isRegionUnlocked(r.id);
+                    const active = current === r.id;
+                    const badge = unlocked ? '' : ' 🔒';
+                    html += '<button type="button" data-region-pill="' + r.id + '" class="region-pill px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ' +
+                        (active ? 'bg-[#DC0A2D] text-white shadow-sm' : (unlocked ? 'bg-red-50 text-[#B91C1C] hover:bg-red-100' : 'bg-gray-100 text-gray-500 hover:bg-gray-200')) +
+                        '">' + r.name + badge + '</button>';
+                });
+
+                bar.innerHTML = html;
+                bar.querySelectorAll('.region-pill').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        document.getElementById('regionFilter').value = btn.getAttribute('data-region-pill');
+                        renderRegionPills();
+                        applyFilters(true);
+                    });
+                });
+            }
+
+            function buildInitialFallbackList() {
+                const list = [];
+                for (let i = 1; i <= TOTAL_POKEMON; i++) {
+                    list.push({
+                        id: i,
+                        rawName: 'pokemon-' + i,
+                        name: 'Pokémon #' + i,
+                        region: getRegionById(i)
+                    });
+                }
+                return list;
+            }
+
+            async function loadAllPokemonBase() {
+                // Exibe grade imediatamente com placeholders/fallback antes mesmo da API responder
+                allPokemon = buildInitialFallbackList();
+                applyFilters(true);
+
+                try {
+                    const data = await cachedFetch(API_BASE + '/pokemon?limit=' + TOTAL_POKEMON + '&offset=0');
+                    if (data && Array.isArray(data.results)) {
+                        allPokemon = data.results.map(function (entry, idx) {
+                            const id = idx + 1;
+                            return {
+                                id: id,
+                                rawName: entry.name,
+                                name: formatName(entry.name),
+                                region: getRegionById(id)
+                            };
+                        });
+                        applyFilters(false);
+                    }
+                } catch (err) {
+                    showToast('Sem conexão com a PokéAPI no momento. Exibindo base local.', '⚠️');
+                }
+            }
+
+            async function fetchTypeIds(typeKey) {
+                if (typePokemonCache[typeKey]) return typePokemonCache[typeKey];
+                const hint = document.getElementById('typeLoadingHint');
+                hint.classList.remove('hidden');
+                try {
+                    const data = await cachedFetch(API_BASE + '/type/' + typeKey);
+                    const ids = new Set();
+                    (data.pokemon || []).forEach(function (item) {
+                        const match = item.pokemon.url.match(/\/pokemon\/(\d+)\//);
+                        if (match) {
+                            const id = Number(match[1]);
+                            if (id >= 1 && id <= TOTAL_POKEMON) ids.add(id);
+                        }
+                    });
+                    typePokemonCache[typeKey] = ids;
+                    return ids;
+                } catch (e) {
+                    showToast('Erro ao consultar tipo na PokéAPI.', '⚠️');
+                    return null;
+                } finally {
+                    hint.classList.add('hidden');
+                }
+            }
+
+            // ============================================================
+            // 5. FILTRAGEM, ORDENAÇÃO E ESTATÍSTICAS
+            // ============================================================
+            async function applyFilters(resetPagination) {
+                if (resetPagination) visibleCount = PAGE_SIZE;
+
+                const query = document.getElementById('searchInput').value.trim().toLowerCase();
+                const regionVal = document.getElementById('regionFilter').value;
+                const typeVal = document.getElementById('typeFilter').value;
+                const sortVal = document.getElementById('sortSelect').value;
+
+                let allowedTypeIds = null;
+                if (typeVal !== 'all') {
+                    allowedTypeIds = await fetchTypeIds(typeVal);
+                }
+
+                filteredPokemon = allPokemon.filter(function (p) {
+                    const unlocked = isRegionUnlocked(p.region.id);
+
+                    if (regionVal !== 'all' && p.region.id !== regionVal) return false;
+
+                    if (allowedTypeIds) {
+                        if (!unlocked) return false;
+                        if (!allowedTypeIds.has(p.id)) return false;
+                    }
+
+                    if (query) {
+                        if (!unlocked) return false;
+                        const cleanNum = query.replace('#', '');
+                        const matchesName = p.name.toLowerCase().includes(query) || p.rawName.toLowerCase().includes(query);
+                        const matchesNum = String(p.id).includes(cleanNum);
+                        if (!matchesName && !matchesNum) return false;
+                    }
+
+                    if (collectionFilter === 'captured' && !capturedSet.has(p.id)) return false;
+                    if (collectionFilter === 'favorites' && !favoritesSet.has(p.id)) return false;
+
+                    return true;
+                });
+
+                filteredPokemon.sort(function (a, b) {
+                    if (sortVal === 'num-asc') return a.id - b.id;
+                    if (sortVal === 'num-desc') return b.id - a.id;
+                    if (sortVal === 'alpha-asc') {
+                        const aU = isRegionUnlocked(a.region.id);
+                        const bU = isRegionUnlocked(b.region.id);
+                        if (aU !== bU) return aU ? -1 : 1;
+                        return a.name.localeCompare(b.name, 'pt-BR');
+                    }
+                    if (sortVal === 'alpha-desc') {
+                        const aU = isRegionUnlocked(a.region.id);
+                        const bU = isRegionUnlocked(b.region.id);
+                        if (aU !== bU) return aU ? -1 : 1;
+                        return b.name.localeCompare(a.name, 'pt-BR');
+                    }
+                    return a.id - b.id;
+                });
+
+                updateStats();
+                renderGrid();
+            }
+
+            function updateStats() {
+                document.getElementById('statCaptured').textContent = capturedSet.size;
+                document.getElementById('statFavorites').textContent = favoritesSet.size;
+                const discovered = allPokemon.filter(function (p) { return isRegionUnlocked(p.region.id); }).length;
+                document.getElementById('statDiscovered').textContent = discovered + ' / ' + TOTAL_POKEMON;
+                document.getElementById('statResults').textContent = filteredPokemon.length;
+            }
+
+            // ============================================================
+            // 6. RENDERIZAÇÃO DOS CARDS
+            // ============================================================
+            function renderGrid() {
+                const grid = document.getElementById('pokemonGrid');
+                const emptyState = document.getElementById('emptyState');
+                const loadMoreWrapper = document.getElementById('loadMoreWrapper');
+
+                if (filteredPokemon.length === 0) {
+                    grid.innerHTML = '';
+                    emptyState.classList.remove('hidden');
+                    loadMoreWrapper.classList.add('hidden');
+                    return;
+                }
+
+                emptyState.classList.add('hidden');
+                const slice = filteredPokemon.slice(0, visibleCount);
+
+                grid.innerHTML = slice.map(function (p) {
+                    const unlocked = isRegionUnlocked(p.region.id);
+                    const isCaptured = capturedSet.has(p.id);
+                    const isFav = favoritesSet.has(p.id);
+
+                    if (!unlocked) {
+                        return '<article data-id="' + p.id + '" data-locked="true" class="poke-card group relative bg-gradient-to-b from-gray-100 to-gray-200 rounded-2xl border border-gray-300/80 p-3.5 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between overflow-hidden">' +
+                            '<div class="flex items-center justify-between text-[11px] font-bold text-gray-500 mb-1">' +
+                            '<span class="bg-gray-300/80 px-2 py-0.5 rounded-full">#???</span>' +
+                            '<span title="Região misteriosa">🔒</span>' +
+                            '</div>' +
+                            '<div class="relative w-full aspect-square flex items-center justify-center my-1">' +
+                            '<img src="' + getArtworkUrl(p.id) + '" alt="Pokémon desconhecido" loading="lazy" onerror="this.src=\'' + getFallbackSpriteUrl(p.id) + '\'" class="w-[82%] h-[82%] object-contain mystery-silhouette pointer-events-none" />' +
+                            '</div>' +
+                            '<div class="mt-2 pt-2 border-t border-gray-300/60 text-center">' +
+                            '<h3 class="text-sm font-black text-gray-600 tracking-wide">???</h3>' +
+                            '<span class="inline-block mt-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gray-300 text-gray-600">Desconhecido</span>' +
+                            '<p class="text-[10px] text-gray-500 mt-1 font-medium">' + p.region.name + ' · Misteriosa</p>' +
+                            '</div></article>';
+                    }
+
+                    return '<article data-id="' + p.id + '" data-locked="false" class="poke-card group relative bg-white rounded-2xl border ' +
+                        (isCaptured ? 'border-[#DC0A2D]/40 ring-1 ring-[#DC0A2D]/10' : 'border-gray-200/90') +
+                        ' p-3.5 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 cursor-pointer flex flex-col justify-between">' +
+                        '<div class="flex items-center justify-between gap-1 mb-1">' +
+                        '<span class="text-[11px] font-black text-gray-400 tracking-wide">' + formatDexNum(p.id) + '</span>' +
+                        '<div class="flex items-center gap-1">' +
+                        '<button type="button" data-action="capture" data-id="' + p.id + '" title="' + (isCaptured ? 'Desmarcar captura' : 'Marcar como capturado') + '" class="p-1.5 rounded-lg hover:bg-red-50 transition cursor-pointer">' + pokeballSvg(isCaptured) + '</button>' +
+                        '<button type="button" data-action="favorite" data-id="' + p.id + '" title="' + (isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos') + '" class="p-1.5 rounded-lg hover:bg-amber-50 transition cursor-pointer">' + starSvg(isFav) + '</button>' +
+                        '</div></div>' +
+                        '<div class="relative w-full aspect-square flex items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100/80 rounded-xl my-1 overflow-hidden">' +
+                        '<img src="' + getArtworkUrl(p.id) + '" alt="' + p.name + '" loading="lazy" onerror="this.src=\'' + getFallbackSpriteUrl(p.id) + '\'" class="w-[84%] h-[84%] object-contain group-hover:scale-110 transition-transform duration-300 drop-shadow-md" />' +
+                        '</div>' +
+                        '<div class="mt-2.5 text-center">' +
+                        '<h3 class="text-sm font-extrabold text-gray-800 truncate">' + p.name + '</h3>' +
+                        '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mt-0.5">' + p.region.name + '</p>' +
+                        '</div></article>';
+                }).join('');
+
+                if (filteredPokemon.length > visibleCount) {
+                    loadMoreWrapper.classList.remove('hidden');
+                    document.getElementById('showingCount').textContent = 'Mostrando ' + slice.length + ' de ' + filteredPokemon.length + ' Pokémon';
+                } else {
+                    loadMoreWrapper.classList.add('hidden');
+                }
+            }
+
+            // ============================================================
+            // 7. COLEÇÃO PESSOAL (CAPTURADOS / FAVORITOS)
+            // ============================================================
+            function toggleCapture(id) {
+                if (capturedSet.has(id)) {
+                    capturedSet.delete(id);
+                } else {
+                    capturedSet.add(id);
+                    showToast('Pokémon registrado como capturado!', '🔴');
+                }
+                saveCaptured();
+                updateStats();
+                renderGrid();
+                if (activeDetailId === id) updateDetailActionButtons(id);
+            }
+
+            function toggleFavorite(id) {
+                if (favoritesSet.has(id)) {
+                    favoritesSet.delete(id);
+                } else {
+                    favoritesSet.add(id);
+                    showToast('Adicionado aos favoritos!', '⭐');
+                }
+                saveFavorites();
+                updateStats();
+                renderGrid();
+                if (activeDetailId === id) updateDetailActionButtons(id);
+            }
+
+            // ============================================================
+            // 8. MODAL: PROGRESSO REGIONAL
+            // ============================================================
+            function openProgressModal() {
+                renderProgressList();
+                const modal = document.getElementById('progressModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            function closeProgressModal() {
+                const modal = document.getElementById('progressModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            function renderProgressList() {
+                const list = document.getElementById('progressList');
+                list.innerHTML = REGIONS.map(function (r, idx) {
+                    const status = regionProgress[r.id];
+                    const badgeClass = status === 'Concluída'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : (status === 'Em andamento' ? 'bg-amber-100 text-amber-700' : 'bg-gray-200 text-gray-600');
+
+                    return '<div class="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">' +
+                        '<div class="flex items-center gap-3">' +
+                        '<span class="w-8 h-8 rounded-xl bg-red-50 text-[#DC0A2D] font-black text-sm flex items-center justify-center flex-shrink-0">' + (idx + 1) + '</span>' +
+                        '<div>' +
+                        '<div class="flex items-center gap-2 flex-wrap">' +
+                        '<h3 class="font-extrabold text-gray-800">' + r.name + '</h3>' +
+                        '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ' + badgeClass + '">' + status + '</span>' +
+                        '</div>' +
+                        '<p class="text-xs text-gray-500">' + r.gen + ' · Jogo: <strong>' + r.game + '</strong> · #' + r.start + '–' + r.end + '</p>' +
+                        '</div></div>' +
+                        '<div class="flex items-center gap-1.5 flex-wrap">' +
+                        ['Concluída', 'Em andamento', 'Misteriosa'].map(function (st) {
+                            const active = status === st;
+                            const activeCls = st === 'Concluída'
+                                ? 'bg-emerald-600 text-white shadow'
+                                : (st === 'Em andamento' ? 'bg-amber-500 text-white shadow' : 'bg-gray-700 text-white shadow');
+                            return '<button type="button" data-region="' + r.id + '" data-status="' + st + '" class="status-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ' +
+                                (active ? activeCls : 'bg-gray-100 text-gray-600 hover:bg-gray-200') + '">' + st + '</button>';
+                        }).join('') +
+                        '</div></div>';
+                }).join('');
+
+                list.querySelectorAll('.status-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const rId = btn.getAttribute('data-region');
+                        const st = btn.getAttribute('data-status');
+                        regionProgress[rId] = st;
+                        saveProgress();
+                        renderProgressList();
+                        renderRegionPills();
+                        applyFilters(false);
+                    });
+                });
+            }
+
+            // ============================================================
+            // 9. MODAL: FICHA INDIVIDUAL E EVOLUÇÕES RAMIFICADAS
+            // ============================================================
+            function updateDetailActionButtons(id) {
+                const cap = capturedSet.has(id);
+                const fav = favoritesSet.has(id);
+                document.getElementById('detailCaptureIcon').innerHTML = pokeballSvg(cap);
+                document.getElementById('detailCaptureLabel').textContent = cap ? 'Capturado' : 'Capturar';
+                document.getElementById('detailFavoriteIcon').innerHTML = starSvg(fav);
+                document.getElementById('detailFavoriteLabel').textContent = fav ? 'Favorito' : 'Favoritar';
+            }
+
+            function closeDetailModal() {
+                activeDetailId = null;
+                const modal = document.getElementById('detailModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            async function openDetailModal(id) {
+                const region = getRegionById(id);
+                if (!isRegionUnlocked(region.id)) {
+                    showToast('Região ' + region.name + ' ainda é misteriosa! Desbloqueie em Progresso Regional.', '🔒');
+                    return;
+                }
+
+                activeDetailId = id;
+                const modal = document.getElementById('detailModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                document.getElementById('detailNumber').textContent = formatDexNum(id);
+                document.getElementById('detailRegionBadge').textContent = region.name;
+                document.getElementById('detailName').textContent = 'Carregando...';
+                document.getElementById('detailTypes').innerHTML = '';
+                document.getElementById('detailBody').innerHTML = '<div class="py-16 text-center text-sm text-gray-500 font-semibold">Consultando ficha oficial na PokéAPI...</div>';
+                updateDetailActionButtons(id);
+
+                try {
+                    const results = await Promise.all([
+                        cachedFetch(API_BASE + '/pokemon/' + id),
+                        cachedFetch(API_BASE + '/pokemon-species/' + id)
+                    ]);
+                    renderDetailContent(results[0], results[1], results[0]);
+                } catch (e) {
+                    document.getElementById('detailBody').innerHTML = '<div class="py-12 text-center text-red-600 font-bold">Não foi possível carregar os detalhes deste Pokémon.</div>';
+                }
+            }
+
+            function renderDetailContent(baseData, speciesData, activeFormData) {
+                const primaryType = (activeFormData.types[0] && activeFormData.types[0].type.name) || 'normal';
+                const headerColor = (TYPES_PT[primaryType] && TYPES_PT[primaryType].color) || '#DC0A2D';
+                document.getElementById('detailHeader').style.background = 'linear-gradient(135deg, ' + headerColor + ', #7F1D1D)';
+
+                document.getElementById('detailName').textContent = formatName(activeFormData.name);
+                document.getElementById('detailTypes').innerHTML = activeFormData.types.map(function (t) {
+                    const info = TYPES_PT[t.type.name] || { label: t.type.name, color: '#6b7280' };
+                    return '<span class="px-3 py-1 rounded-full text-xs font-extrabold text-white shadow-sm border border-white/25" style="background-color:' + info.color + '">' + info.label + '</span>';
+                }).join('');
+
+                const artUrl = (activeFormData.sprites && activeFormData.sprites.other && activeFormData.sprites.other['official-artwork'] && activeFormData.sprites.other['official-artwork'].front_default)
+                    || getArtworkUrl(baseData.id);
+
+                const varieties = (speciesData.varieties || []).map(function (v) {
+                    return { name: v.pokemon.name, url: v.pokemon.url, label: formatVarietyLabel(v.pokemon.name, speciesData.name) };
+                });
+
+                const varietiesHtml = varieties.length > 1
+                    ? '<div class="mb-5"><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Formas Disponíveis nesta Ficha (Regional / Mega)</p><div class="flex flex-wrap gap-2">' +
+                        varieties.map(function (v) {
+                            const active = v.name === activeFormData.name;
+                            return '<button type="button" data-form-url="' + v.url + '" class="form-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ' +
+                                (active ? 'bg-[#DC0A2D] text-white shadow' : 'bg-gray-100 text-gray-700 hover:bg-gray-200') + '">' + v.label + '</button>';
+                        }).join('') +
+                        '</div></div>'
+                    : '';
+
+                const abilitiesHtml = activeFormData.abilities.map(function (a) {
+                    return '<span class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold">' +
+                        formatName(a.ability.name) + (a.is_hidden ? ' <em class="text-gray-400 font-normal">(Oculta)</em>' : '') +
+                        '</span>';
+                }).join('');
+
+                const statsHtml = activeFormData.stats.map(function (s) {
+                    const label = STATS_PT[s.stat.name] || s.stat.name;
+                    const val = s.base_stat;
+                    const pct = Math.min(100, Math.round((val / 180) * 100));
+                    const barColor = val >= 100 ? '#16a34a' : (val >= 70 ? '#eab308' : '#dc2626');
+                    return '<div class="grid grid-cols-12 items-center gap-2 text-xs">' +
+                        '<span class="col-span-4 sm:col-span-3 font-bold text-gray-600">' + label + '</span>' +
+                        '<span class="col-span-2 sm:col-span-1 font-black text-gray-900 text-right">' + val + '</span>' +
+                        '<div class="col-span-6 sm:col-span-8 h-2.5 bg-gray-100 rounded-full overflow-hidden">' +
+                        '<div class="h-full rounded-full transition-all duration-500" style="width:' + pct + '%; background-color:' + barColor + '"></div>' +
+                        '</div></div>';
+                }).join('');
+
+                const flavor = getFlavorText(speciesData);
+                const cachedPt = flavor.isEnglishFallback ? (translationsCache[String(baseData.id)] || null) : null;
+                const initialDescText = cachedPt || flavor.text;
+                const initialBadgeText = cachedPt ? 'PT-BR (Auto)' : flavor.langLabel;
+
+                const descriptionHtml = '<div id="detailDescriptionBox" class="mb-5 bg-red-50/70 border border-red-100 rounded-2xl p-4">' +
+                    '<div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">' +
+                    '<p class="text-[11px] font-bold text-[#B91C1C] uppercase tracking-wider">Descrição da Pokédex</p>' +
+                    '<div class="flex items-center gap-2">' +
+                    '<span id="descStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-gray-600 border border-gray-200' + (initialBadgeText ? '' : ' hidden') + '">' + initialBadgeText + '</span>' +
+                    '<button type="button" id="btnToggleDescLang" class="hidden text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#DC0A2D]/10 hover:bg-[#DC0A2D]/20 text-[#B91C1C] border border-[#DC0A2D]/20 transition cursor-pointer">Original (EN)</button>' +
+                    '</div></div>' +
+                    '<p id="descTextContent" class="text-sm text-gray-700 leading-relaxed font-medium">' + initialDescText + '</p>' +
+                    '</div>';
+
+                document.getElementById('detailBody').innerHTML =
+                    varietiesHtml +
+                    descriptionHtml +
+                    '<div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center mb-6">' +
+                    '<div class="sm:col-span-5 bg-gradient-to-b from-gray-50 to-gray-100 rounded-2xl p-4 flex items-center justify-center aspect-square">' +
+                    '<img src="' + artUrl + '" alt="' + activeFormData.name + '" onerror="this.src=\'' + getFallbackSpriteUrl(baseData.id) + '\'" class="w-[88%] h-[88%] object-contain drop-shadow-xl" />' +
+                    '</div>' +
+                    '<div class="sm:col-span-7 space-y-4">' +
+                    '<div class="grid grid-cols-2 gap-3">' +
+                    '<div class="bg-gray-50 rounded-xl p-3 border border-gray-100">' +
+                    '<p class="text-[10px] font-bold text-gray-400 uppercase">Altura</p>' +
+                    '<p class="text-lg font-black text-gray-800">' + (activeFormData.height / 10).toFixed(1) + ' m</p>' +
+                    '</div>' +
+                    '<div class="bg-gray-50 rounded-xl p-3 border border-gray-100">' +
+                    '<p class="text-[10px] font-bold text-gray-400 uppercase">Peso</p>' +
+                    '<p class="text-lg font-black text-gray-800">' + (activeFormData.weight / 10).toFixed(1) + ' kg</p>' +
+                    '</div></div>' +
+                    '<div><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Habilidades</p><div class="flex flex-wrap gap-1.5">' + abilitiesHtml + '</div></div>' +
+                    '<div><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Status Base</p><div class="space-y-1.5">' + statsHtml + '</div></div>' +
+                    '</div></div>' +
+                    '<div class="border-t border-gray-100 pt-5">' +
+                    '<p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-3">Linha Evolutiva (Ramificada com Condições)</p>' +
+                    '<div id="evolutionChainContainer" class="text-xs text-gray-500">Carregando evoluções...</div>' +
+                    '</div>';
+
+                document.querySelectorAll('.form-tab-btn').forEach(function (btn) {
+                    btn.addEventListener('click', async function () {
+                        const url = btn.getAttribute('data-form-url');
+                        try {
+                            const formData = await cachedFetch(url);
+                            renderDetailContent(baseData, speciesData, formData);
+                        } catch (err) {
+                            showToast('Erro ao carregar forma alternativa.', '⚠️');
+                        }
+                    });
+                });
+
+                loadEvolutionChain(
+                    speciesData.evolution_chain && speciesData.evolution_chain.url,
+                    activeFormData.name,
+                    speciesData.name
+                );
+
+                // Gerencia tradução automática da descrição quando vier apenas em inglês
+                if (flavor.isEnglishFallback) {
+                    const descEl = document.getElementById('descTextContent');
+                    const badgeEl = document.getElementById('descStatusBadge');
+                    const toggleBtn = document.getElementById('btnToggleDescLang');
+                    let showingPt = true;
+
+                    function setupToggle(ptText, enText) {
+                        if (!toggleBtn || !descEl || !badgeEl) return;
+                        toggleBtn.classList.remove('hidden');
+                        toggleBtn.textContent = 'Original (EN)';
+                        toggleBtn.onclick = function () {
+                            showingPt = !showingPt;
+                            if (showingPt) {
+                                descEl.textContent = ptText;
+                                badgeEl.textContent = 'PT-BR (Auto)';
+                                toggleBtn.textContent = 'Original (EN)';
+                            } else {
+                                descEl.textContent = enText;
+                                badgeEl.textContent = 'EN';
+                                toggleBtn.textContent = 'PT-BR';
+                            }
+                        };
+                    }
+
+                    if (cachedPt) {
+                        setupToggle(cachedPt, flavor.text);
+                    } else {
+                        if (badgeEl) badgeEl.textContent = 'Traduzindo descrição para pt-BR...';
+                        translateTextToPtBr(baseData.id, flavor.text)
+                            .then(function (translated) {
+                                if (activeDetailId !== baseData.id) return;
+                                if (descEl) descEl.textContent = translated;
+                                if (badgeEl) badgeEl.textContent = 'PT-BR (Auto)';
+                                setupToggle(translated, flavor.text);
+                            })
+                            .catch(function () {
+                                if (activeDetailId !== baseData.id) return;
+                                if (badgeEl) badgeEl.textContent = 'EN';
+                            });
+                    }
+                }
+            }
+
+            // ============================================================
+            // 9.1. ÁRVORE EVOLUTIVA RAMIFICADA E CONDIÇÕES EM PT-BR
+            // ============================================================
+            function extractSpeciesIdFromUrl(url) {
+                const m = String(url || '').match(/\/pokemon-species\/(\d+)\//);
+                return m ? Number(m[1]) : null;
+            }
+
+            function formatEvolutionDetailsPt(detailsArr) {
+                if (!Array.isArray(detailsArr) || detailsArr.length === 0) return '';
+                const d = detailsArr[0];
+                const parts = [];
+
+                if (d.trigger && d.trigger.name === 'trade') {
+                    if (d.held_item && d.held_item.name) {
+                        parts.push('Troca segurando ' + (ITEMS_PT[d.held_item.name] || formatName(d.held_item.name)));
+                    } else {
+                        parts.push('Troca');
+                    }
+                } else if (d.trigger && d.trigger.name === 'use-item' && d.item && d.item.name) {
+                    parts.push('Usar ' + (ITEMS_PT[d.item.name] || formatName(d.item.name)));
+                } else if (d.min_level) {
+                    parts.push('Nv. ' + d.min_level);
+                }
+
+                if (d.min_happiness) parts.push('Amizade alta');
+                if (d.min_affection) parts.push('Afeto alto');
+                if (d.min_beauty) parts.push('Beleza alta');
+                if (d.held_item && d.held_item.name && !(d.trigger && d.trigger.name === 'trade')) {
+                    parts.push('Segurar ' + (ITEMS_PT[d.held_item.name] || formatName(d.held_item.name)));
+                }
+                if (d.known_move && d.known_move.name) {
+                    parts.push('Saber ' + formatName(d.known_move.name));
+                }
+                if (d.time_of_day && TIME_PT[d.time_of_day]) {
+                    parts.push('(' + TIME_PT[d.time_of_day] + ')');
+                }
+                if (d.gender === 1) parts.push('(Fêmea)');
+                if (d.gender === 2) parts.push('(Macho)');
+
+                if (parts.length === 0 && d.trigger && d.trigger.name) {
+                    if (d.trigger.name === 'level-up') parts.push('Subir nível');
+                    else parts.push(formatName(d.trigger.name));
+                }
+
+                return parts.join(' · ');
+            }
+
+            function normalizeApiChainNode(chainNode) {
+                const id = extractSpeciesIdFromUrl(chainNode.species.url) || 1;
+                return {
+                    id: id,
+                    name: formatName(chainNode.species.name),
+                    condition: formatEvolutionDetailsPt(chainNode.evolution_details),
+                    next: Array.isArray(chainNode.evolves_to)
+                        ? chainNode.evolves_to.map(normalizeApiChainNode)
+                        : []
+                };
+            }
+
+            function renderEvoTreeNode(node, isBranchItem) {
+                const unlocked = isRegionUnlocked(getRegionById(node.id).id);
+                const condHtml = node.condition
+                    ? '<span class="text-[10px] font-bold bg-red-50 text-[#B91C1C] border border-red-200 px-2 py-0.5 rounded-full whitespace-nowrap">' + node.condition + '</span>'
+                    : '';
+
+                const arrowHtml = isBranchItem
+                    ? '<div class="flex flex-col items-center justify-center px-1.5 flex-shrink-0">' +
+                        condHtml +
+                        '<span class="text-gray-400 font-black text-base leading-none mt-0.5">→</span>' +
+                      '</div>'
+                    : '';
+
+                const cardHtml = '<button type="button" data-evo-id="' + node.id + '" class="evo-node-btn flex flex-col items-center bg-gray-50 hover:bg-red-50 border border-gray-200 hover:border-[#DC0A2D]/50 rounded-2xl p-2.5 min-w-[92px] transition cursor-pointer shadow-sm">' +
+                    '<img src="' + getArtworkUrl(node.id) + '" alt="' + (unlocked ? node.name : 'Desconhecido') + '" onerror="this.src=\'' + getFallbackSpriteUrl(node.id) + '\'" class="w-14 h-14 object-contain ' + (unlocked ? '' : 'mystery-silhouette') + '" />' +
+                    '<span class="text-[10px] font-black text-gray-400 mt-1">' + (unlocked ? formatDexNum(node.id) : '#???') + '</span>' +
+                    '<span class="text-[11px] font-bold text-gray-800 text-center leading-tight">' + (unlocked ? node.name : '???') + '</span>' +
+                    '</button>';
+
+                let childrenHtml = '';
+                if (node.next && node.next.length > 0) {
+                    if (node.next.length === 1) {
+                        childrenHtml = renderEvoTreeNode(node.next[0], true);
+                    } else {
+                        childrenHtml = '<div class="flex flex-col gap-2.5 pl-2 ml-2 border-l-2 border-dashed border-gray-300">' +
+                            node.next.map(function (child) {
+                                return '<div class="flex items-center">' + renderEvoTreeNode(child, true) + '</div>';
+                            }).join('') +
+                            '</div>';
+                    }
+                }
+
+                return '<div class="flex items-center gap-1">' + arrowHtml + cardHtml + childrenHtml + '</div>';
+            }
+
+            async function loadEvolutionChain(chainUrl, activeFormName, baseSpeciesName) {
+                const container = document.getElementById('evolutionChainContainer');
+                if (!container) return;
+
+                try {
+                    const regionalMatch = String(activeFormName || '').match(/-(alola|galar|hisui|paldea)/i);
+                    const regionalKey = regionalMatch ? (regionalMatch[1].toLowerCase() + ':' + baseSpeciesName) : null;
+
+                    if (regionalKey && REGIONAL_EVO_CHAINS[regionalKey]) {
+                        const roots = REGIONAL_EVO_CHAINS[regionalKey];
+                        container.innerHTML =
+                            '<div class="mb-2"><span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">Linha Evolutiva Regional Separada</span></div>' +
+                            '<div class="overflow-x-auto pb-2"><div class="inline-flex flex-col gap-3">' +
+                            roots.map(function (r) { return renderEvoTreeNode(r, false); }).join('') +
+                            '</div></div>';
+                        bindEvoButtons(container);
+                        return;
+                    }
+
+                    if (!chainUrl) {
+                        container.innerHTML = '<p class="text-xs text-gray-500">Este Pokémon não possui linha evolutiva registrada.</p>';
+                        return;
+                    }
+
+                    const data = await cachedFetch(chainUrl);
+                    const rootNode = normalizeApiChainNode(data.chain);
+
+                    container.innerHTML = '<div class="overflow-x-auto pb-2"><div class="inline-flex items-center">' +
+                        renderEvoTreeNode(rootNode, false) +
+                        '</div></div>';
+                    bindEvoButtons(container);
+                } catch (e) {
+                    container.innerHTML = '<p class="text-xs text-gray-500">Não foi possível carregar a linha evolutiva agora.</p>';
+                }
+            }
+
+            function bindEvoButtons(container) {
+                container.querySelectorAll('.evo-node-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const evoId = Number(btn.getAttribute('data-evo-id'));
+                        if (evoId) openDetailModal(evoId);
+                    });
+                });
+            }
+
+            // ============================================================
+            // 10. EVENTOS E INICIALIZAÇÃO
+            // ============================================================
+            function bindEvents() {
+                let searchTimer = null;
+                document.getElementById('searchInput').addEventListener('input', function () {
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(function () { applyFilters(true); }, 200);
+                });
+
+                document.getElementById('regionFilter').addEventListener('change', function () {
+                    renderRegionPills();
+                    applyFilters(true);
+                });
+                document.getElementById('typeFilter').addEventListener('change', function () { applyFilters(true); });
+                document.getElementById('sortSelect').addEventListener('change', function () { applyFilters(true); });
+
+                document.querySelectorAll('.collection-pill').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        collectionFilter = btn.getAttribute('data-collection');
+                        document.querySelectorAll('.collection-pill').forEach(function (b) {
+                            const active = b.getAttribute('data-collection') === collectionFilter;
+                            b.className = 'collection-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ' +
+                                (active ? 'bg-[#DC0A2D] text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200');
+                        });
+                        applyFilters(true);
+                    });
+                });
+
+                document.getElementById('btnResetFilters').addEventListener('click', function () {
+                    document.getElementById('searchInput').value = '';
+                    document.getElementById('regionFilter').value = 'all';
+                    document.getElementById('typeFilter').value = 'all';
+                    document.getElementById('sortSelect').value = 'num-asc';
+                    collectionFilter = 'all';
+                    document.querySelectorAll('.collection-pill').forEach(function (b) {
+                        const active = b.getAttribute('data-collection') === 'all';
+                        b.className = 'collection-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ' +
+                            (active ? 'bg-[#DC0A2D] text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200');
+                    });
+                    renderRegionPills();
+                    applyFilters(true);
+                });
+
+                document.getElementById('btnLoadMore').addEventListener('click', function () {
+                    visibleCount += PAGE_SIZE;
+                    renderGrid();
+                });
+
+                document.getElementById('pokemonGrid').addEventListener('click', function (e) {
+                    const actionBtn = e.target.closest('button[data-action]');
+                    if (actionBtn) {
+                        e.stopPropagation();
+                        const id = Number(actionBtn.getAttribute('data-id'));
+                        const action = actionBtn.getAttribute('data-action');
+                        if (action === 'capture') toggleCapture(id);
+                        if (action === 'favorite') toggleFavorite(id);
+                        return;
+                    }
+                    const card = e.target.closest('.poke-card');
+                    if (card) {
+                        openDetailModal(Number(card.getAttribute('data-id')));
+                    }
+                });
+
+                document.getElementById('btnOpenProgress').addEventListener('click', openProgressModal);
+                document.getElementById('btnCloseProgress').addEventListener('click', closeProgressModal);
+                document.getElementById('btnSaveCloseProgress').addEventListener('click', closeProgressModal);
+                document.getElementById('themeColorPicker').addEventListener('input', function (e) {
+                    applyThemeColor(e.target.value, true);
+                });
+                document.querySelectorAll('.theme-swatch').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const color = btn.getAttribute('data-theme-swatch');
+                        applyThemeColor(color, true);
+                    });
+                });
+                document.getElementById('btnResetTheme').addEventListener('click', function () {
+                    applyThemeColor(DEFAULT_THEME_COLOR, true);
+                    showToast('Cor de fundo restaurada para o vermelho padrão.', '🎨');
+                });
+                document.getElementById('btnResetProgress').addEventListener('click', function () {
+                    regionProgress = getDefaultProgress();
+                    saveProgress();
+                    renderProgressList();
+                    renderRegionPills();
+                    applyFilters(false);
+                    showToast('Progresso restaurado: Kanto concluída e Hoenn em andamento.', '🌿');
+                });
+
+                document.getElementById('btnCloseDetail').addEventListener('click', closeDetailModal);
+                document.getElementById('detailCaptureBtn').addEventListener('click', function () {
+                    if (activeDetailId) toggleCapture(activeDetailId);
+                });
+                document.getElementById('detailFavoriteBtn').addEventListener('click', function () {
+                    if (activeDetailId) toggleFavorite(activeDetailId);
+                });
+
+                document.getElementById('progressModal').addEventListener('click', function (e) {
+                    if (e.target.id === 'progressModal') closeProgressModal();
+                });
+                document.getElementById('detailModal').addEventListener('click', function (e) {
+                    if (e.target.id === 'detailModal') closeDetailModal();
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') {
+                        closeDetailModal();
+                        closeProgressModal();
+                    }
+                });
+            }
+
+            function init() {
+                try {
+                    loadThemeColor();
+                    loadStorage();
+                    populateSelectsAndPills();
+                    bindEvents();
+                    loadAllPokemonBase();
+                } catch (err) {
+                    console.error('Erro na inicialização da Meauxdex:', err);
+                }
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
